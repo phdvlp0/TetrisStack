@@ -1,0 +1,170 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+#define FILA_TAM 5
+#define PILHA_TAM 3
+
+// Struct que representa cada peça do jogo
+typedef struct {
+    char nome; // Tipo da peça: 'I', 'O', 'T', 'L'
+    int id;    // Identificador único da peça
+} Peca;
+
+// Estruturas globais
+Peca fila[FILA_TAM];
+Peca pilha[PILHA_TAM];
+int frente = 0, tras = FILA_TAM - 1, qtdFila = FILA_TAM;
+int topo = -1;
+int proximoID = 0;
+
+// Função que gera uma peça aleatória
+Peca gerarPeca() {
+    char tipos[4] = {'I', 'O', 'T', 'L'};
+    Peca nova;
+    nova.nome = tipos[rand() % 4];
+    nova.id = proximoID++;
+    return nova;
+}
+
+// Exibe a fila de peças
+void exibirFila() {
+    printf("Fila de peças:\t");
+    for(int i = 0; i < qtdFila; i++) {
+        int idx = (frente + i) % FILA_TAM;
+        printf("[%c %d] ", fila[idx].nome, fila[idx].id);
+    }
+    printf("\n");
+}
+
+// Exibe a pilha de peças
+void exibirPilha() {
+    printf("Pilha de reserva\t(Topo -> Base): ");
+    for(int i = topo; i >= 0; i--) {
+        printf("[%c %d] ", pilha[i].nome, pilha[i].id);
+    }
+    printf("\n");
+}
+
+// Joga a peça da frente da fila
+void jogarPeca() {
+    if(qtdFila == 0) {
+        printf("Fila vazia! Nada a jogar.\n");
+        return;
+    }
+    printf("Peça jogada: [%c %d]\n", fila[frente].nome, fila[frente].id);
+    frente = (frente + 1) % FILA_TAM;
+    qtdFila--;
+    // Adiciona nova peça no final da fila
+    tras = (tras + 1) % FILA_TAM;
+    fila[tras] = gerarPeca();
+    qtdFila++;
+}
+
+// Envia a peça da frente para a pilha de reserva
+void reservarPeca() {
+    if(qtdFila == 0) {
+        printf("Fila vazia! Nada a reservar.\n");
+        return;
+    }
+    if(topo == PILHA_TAM - 1) {
+        printf("Pilha cheia! Não é possível reservar.\n");
+        return;
+    }
+    topo++;
+    pilha[topo] = fila[frente];
+    printf("Peça reservada: [%c %d]\n", pilha[topo].nome, pilha[topo].id);
+    frente = (frente + 1) % FILA_TAM;
+    qtdFila--;
+    // Adiciona nova peça no final da fila
+    tras = (tras + 1) % FILA_TAM;
+    fila[tras] = gerarPeca();
+    qtdFila++;
+}
+
+// Usa a peça do topo da pilha
+void usarPecaPilha() {
+    if(topo == -1) {
+        printf("Pilha vazia! Nada a usar.\n");
+        return;
+    }
+    printf("Peça usada da pilha: [%c %d]\n", pilha[topo].nome, pilha[topo].id);
+    topo--;
+}
+
+// Troca a peça da frente da fila com o topo da pilha
+void trocarFrenteTopo() {
+    if(qtdFila == 0 || topo == -1) {
+        printf("Não é possível trocar. Fila ou pilha vazia.\n");
+        return;
+    }
+    Peca temp = fila[frente];
+    fila[frente] = pilha[topo];
+    pilha[topo] = temp;
+    printf("Troca realizada entre frente da fila e topo da pilha.\n");
+}
+
+// Troca múltipla: os 3 primeiros da fila com 3 da pilha
+void trocaMultipla() {
+    if(qtdFila < 3 || topo < 2) {
+        printf("Não há peças suficientes para troca múltipla.\n");
+        return;
+    }
+    for(int i = 0; i < 3; i++) {
+        int idxFila = (frente + i) % FILA_TAM;
+        Peca temp = fila[idxFila];
+        fila[idxFila] = pilha[topo - i];
+        pilha[topo - i] = temp;
+    }
+    printf("Troca múltipla realizada entre 3 peças da fila e 3 da pilha.\n");
+}
+
+// Exibe o estado atual do jogo
+void exibirEstado() {
+    exibirFila();
+    exibirPilha();
+    printf("\n");
+}
+
+// Inicializa a fila com peças aleatórias
+void inicializarFila() {
+    for(int i = 0; i < FILA_TAM; i++) {
+        fila[i] = gerarPeca();
+    }
+}
+
+// Menu interativo
+void menu() {
+    int opcao;
+    do {
+        exibirEstado();
+        printf("Opções disponíveis:\n");
+        printf("1 - Jogar peça da frente da fila\n");
+        printf("2 - Enviar peça da fila para a pilha de reserva\n");
+        printf("3 - Usar peça da pilha de reserva\n");
+        printf("4 - Trocar peça da frente da fila com topo da pilha\n");
+        printf("5 - Trocar os 3 primeiros da fila com 3 peças da pilha\n");
+        printf("0 - Sair\n");
+        printf("Escolha uma opção: ");
+        scanf("%d", &opcao);
+        switch(opcao) {
+            case 1: jogarPeca(); break;
+            case 2: reservarPeca(); break;
+            case 3: usarPecaPilha(); break;
+            case 4: trocarFrenteTopo(); break;
+            case 5: trocaMultipla(); break;
+            case 0: printf("Encerrando o jogo.\n"); break;
+            default: printf("Opção inválida!\n"); break;
+        }
+        printf("\n");
+    } while(opcao != 0);
+}
+
+// Função principal
+int main() {
+    srand(time(NULL));
+    inicializarFila();
+    menu();
+    return 0;
+}
